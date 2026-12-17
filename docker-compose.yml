@@ -1,0 +1,36 @@
+name: bingatriz
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${APP_PORT:-8090}:3000"
+    environment:
+      PORT: 3000
+      MONGO_URL: mongodb://mongo:27017/bingatriz
+      SESSION_SECRET: ${SESSION_SECRET:?defina SESSION_SECRET no arquivo .env}
+      SECURE_COOKIE: ${SECURE_COOKIE:-false}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mongo-data:
